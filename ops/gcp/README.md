@@ -65,10 +65,32 @@ Set `DOMAIN`, `DNS_ZONE` (a Cloud DNS zone in the same project) and
 
 With `DOMAIN` set, `app` deploys the service with
 `--ingress internal-and-cloud-load-balancing --no-invoker-iam-check`. The
-`run.app` URL then returns 404, and only the load balancer, behind IAP, can
-reach the app. The certificate becomes active 15–60 minutes after the DNS
-record resolves. Calendar apps can't sign in to IAP, so iCal subscription
-links don't work behind it.
+`run.app` URL then returns 404, so the app can only be reached through the
+load balancer. The certificate becomes active 15–60 minutes after the DNS
+record resolves.
+
+**Login.** Set `auth.module` and `auth.sso_module` to `oncall.auth.modules.iap`
+and fill in `auth.iap` (see `configs/config.cloudrun.yaml`). Oncall then
+verifies the `X-Goog-IAP-JWT-Assertion` header IAP signs on every request:
+ES256 signature against Google's keys, issuer, audience and expiry. It uses
+the email in it as the username, so there is no second login. Password login
+is refused.
+- **New users:** created on their first visit, with their email as a contact.
+  `admin_users` become Oncall admins.
+- **Username limit:** usernames are limited to 45 characters by the `user`
+  table, so longer email addresses are rejected.
+- **CSRF:** requests that change data must also carry the `X-CSRF-TOKEN`
+  header. The Oncall UI always sends it, and cross-site requests can't, which
+  blocks CSRF through the IAP cookie.
+- **Audience:** the value for `auth.iap.audience` is printed by
+  `ops/gcp/deploy.sh lb`.
+
+**Public calendar feeds.** The URL map sends `/api/v0/ical/*` to a second
+backend service, `oncall-public-backend`, on the same Cloud Run service with
+IAP off, so calendar apps can subscribe. Everything else that reaches the app
+through that backend has no IAP identity. With `require_auth: True` it gets
+401, except the endpoints that are public anyway: the healthcheck, static
+files, and the login splash page.
 
 Current deployment:
 

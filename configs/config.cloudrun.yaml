@@ -38,12 +38,22 @@ session:
 
 debug: False
 
-# The debug module accepts any username/password. Replace it with a real
-# module (e.g. LDAP, see configs/config.yaml) or put the service behind IAP
-# before exposing it to users.
+# Behind IAP (ops/gcp/deploy.sh with DOMAIN set): users are logged in as the
+# email address IAP verified, and password login is refused. Without IAP,
+# replace both modules with a real one (e.g. LDAP, see configs/config.yaml).
 auth:
   debug: False
-  module: 'oncall.auth.modules.debug'
+  module: 'oncall.auth.modules.iap'
+  sso_module: 'oncall.auth.modules.iap'
+  iap:
+    # Printed by `ops/gcp/deploy.sh lb`:
+    # /projects/PROJECT_NUMBER/global/backendServices/BACKEND_SERVICE_ID
+    audience: 'REPLACE_ME'
+    allowed_domains:
+      - 'REPLACE_ME'  # e.g. example.com
+    import_user: True  # create Oncall users on their first visit
+    admin_users:       # made Oncall admins on their first visit
+      - 'REPLACE_ME'   # e.g. alice@example.com
 require_auth: True
 
 notifier:

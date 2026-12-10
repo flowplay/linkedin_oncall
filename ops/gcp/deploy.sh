@@ -11,7 +11,8 @@
 #                                                (ONCALL_ROLE=cloudrun)
 # and, when DOMAIN is set (stage `lb`):
 #   - Global external Application Load Balancer for https://$DOMAIN (Google-managed
-#     certificate, HTTP->HTTPS redirect), with IAP limited to $IAP_MEMBERS
+#     certificate, HTTP->HTTPS redirect), with IAP limited to $IAP_MEMBERS,
+#     except /api/v0/ical/* (public calendar feeds), which bypasses IAP
 #   - A record for $DOMAIN in Cloud DNS zone $DNS_ZONE
 #
 # Usage:
@@ -101,6 +102,14 @@ config_secret() {
     echo "$CONFIG_FILE still contains REPLACE_ME values" >&2
     exit 1
   fi
+  # Catch a truncated or mangled file before it reaches the running service.
+  local key
+  for key in db session auth require_auth notifications reminder user_validator messengers; do
+    if ! grep -q "^${key}:" "$CONFIG_FILE"; then
+      echo "$CONFIG_FILE has no top-level '${key}:' section" >&2
+      exit 1
+    fi
+  done
   if gc secrets describe "$CONFIG_SECRET" >/dev/null 2>&1; then
     gc secrets versions add "$CONFIG_SECRET" --data-file "$CONFIG_FILE"
   else
@@ -162,12 +171,28 @@ lb() {
     gc compute backend-services add-backend "$name-backend" --global \
       --network-endpoint-group "$name-neg" --network-endpoint-group-region "$REGION"
   fi
+  # A second backend for the same service, without IAP, used only for the
+  # public calendar feeds (/api/v0/ical/<key>) so calendar apps can fetch them.
+  # The app still requires login for everything else that reaches it this way.
+  if ! exists gc compute backend-services describe "$name-public-backend" --global; then
+    gc compute backend-services create "$name-public-backend" --global \
+      --load-balancing-scheme EXTERNAL_MANAGED
+    gc compute backend-services add-backend "$name-public-backend" --global \
+      --network-endpoint-group "$name-neg" --network-endpoint-group-region "$REGION"
+  fi
 
   # HTTPS: certificate, URL map, proxy, forwarding rule.
   exists gc compute ssl-certificates describe "$name-cert" --global ||
     gc compute ssl-certificates create "$name-cert" --global --domains "$DOMAIN"
   exists gc compute url-maps describe "$name-urlmap" --global ||
     gc compute url-maps create "$name-urlmap" --global --default-service "$name-backend"
+  if ! gc compute url-maps describe "$name-urlmap" --global \
+      --format 'value(pathMatchers[].name)' | grep -qw public-ical; then
+    gc compute url-maps add-path-matcher "$name-urlmap" --global \
+      --path-matcher-name public-ical --new-hosts "$DOMAIN" \
+      --default-service "$name-backend" \
+      --backend-service-path-rules "/api/v0/ical/*=$name-public-backend"
+  fi
   exists gc compute target-https-proxies describe "$name-https-proxy" --global ||
     gc compute target-https-proxies create "$name-https-proxy" --global \
       --url-map "$name-urlmap" --ssl-certificates "$name-cert"
@@ -209,6 +234,7 @@ YAML
   fi
 
   echo ">>> https://$DOMAIN -> $ip"
+  echo ">>> auth.iap.audience for the config: /projects/$(gc projects describe "$PROJECT_ID" --format 'value(projectNumber)')/global/backendServices/$(gc compute backend-services describe "$name-backend" --global --format 'value(id)')"
   echo ">>> The managed certificate becomes ACTIVE 15-60 min after DNS resolves:"
   echo ">>>   gcloud --project $PROJECT_ID compute ssl-certificates describe $name-cert --global --format 'value(managed.status)'"
 }

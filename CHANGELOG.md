@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
  - Google Cloud deployment as a single-instance Cloud Run service, a Cloud Run job for schema and Cloud SQL for MySQL
  - `ONCALL_ROLE` (`all`, `cloudrun`, `migrate`) and `ONCALL_CONFIG` environment variables for the Docker image
  - MySQL connections over a unix socket (`db.conn.kwargs.unix_socket`) in the Docker entrypoint
+ - `oncall.auth.modules.iap`: log users in from Google Cloud IAP's signed JWT, creating them on first visit
 ### Changed
  - Docker Compose and CI now run MySQL 9.7 LTS
  - Default DB connection charset is now `utf8mb4`
