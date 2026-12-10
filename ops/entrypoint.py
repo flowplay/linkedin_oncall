@@ -11,13 +11,24 @@ from oncall.utils import read_config
 
 dbpath = '/home/oncall/db'
 initializedfile = '/home/oncall/db_initialized'
+mysql_bin = '/usr/bin/mysql'
 
 
-def load_sqldump(config, sqlfile, one_db=True):
+def mysql_client_tls_args(use_ssl):
+    if use_ssl:
+        return []
+    version = subprocess.run([mysql_bin, '--version'], capture_output=True, text=True).stdout
+    if 'MariaDB' in version:
+        return ['--skip-ssl-verify-server-cert']
+    return []
+
+
+def load_sqldump(config, sqlfile, one_db=True, use_ssl=False):
     print('Importing %s...' % sqlfile)
     with open(sqlfile) as h:
-        cmd = ['/usr/bin/mysql', '-h', config['host'], '-u',
+        cmd = [mysql_bin, '-h', config['host'], '-u',
                config['user'], '-p' + config['password'],'-P' + str(config['port'])]
+        cmd += mysql_client_tls_args(use_ssl)
         if one_db:
             cmd += ['-o', config['database']]
         proc = subprocess.Popen(cmd, stdin=h)
@@ -54,19 +65,19 @@ def wait_for_mysql(config):
             continue
 
 
-def initialize_mysql_schema(config):
+def initialize_mysql_schema(config, use_ssl=False):
     print('Initializing oncall database')
     # disable one_db to let schema.v0.sql create the database
-    re = load_sqldump(config, os.path.join(dbpath, 'schema.v0.sql'), one_db=False)
+    re = load_sqldump(config, os.path.join(dbpath, 'schema.v0.sql'), one_db=False, use_ssl=use_ssl)
     if not re:
         sys.exit('Failed to load schema into DB.')
 
     for f in glob(os.path.join(dbpath, 'patches', '*.sql')):
-        re = load_sqldump(config, f)
+        re = load_sqldump(config, f, use_ssl=use_ssl)
         if not re:
             sys.exit('Failed to load DB patche: %s.' % f)
 
-    re = load_sqldump(config, os.path.join(dbpath, 'dummy_data.sql'))
+    re = load_sqldump(config, os.path.join(dbpath, 'dummy_data.sql'), use_ssl=use_ssl)
     if not re:
         sys.stderr.write('Failed to load dummy data.')
 
@@ -85,7 +96,7 @@ def main():
 
     if 'DOCKER_DB_BOOTSTRAP' in os.environ:
         if not os.path.exists(initializedfile):
-            initialize_mysql_schema(mysql_config)
+            initialize_mysql_schema(mysql_config, oncall_config['db']['conn'].get('use_ssl', False))
 
     os.execv('/usr/bin/uwsgi',
              ['/usr/bin/uwsgi', '--yaml', '/home/oncall/daemons/uwsgi.yaml:prod'])
