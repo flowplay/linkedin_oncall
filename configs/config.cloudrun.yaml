@@ -1,0 +1,97 @@
+# Oncall config for Cloud Run + Cloud SQL for MySQL.
+#
+# This file is a template. Fill in the REPLACE_ME values, then store the result
+# in Secret Manager (it holds the DB password and session keys); do not commit
+# the filled-in copy. ops/gcp/deploy.sh passes the secret to every container
+# as the ONCALL_CONFIG environment variable; ops/entrypoint.py writes it to a file.
+server:
+  host: 0.0.0.0
+  port: 8080
+# The Cloud Run service URL (or your custom domain), used in links and emails.
+oncall_host: https://REPLACE_ME.run.app
+metrics: dummy
+db:
+  conn:
+    kwargs:
+      scheme: mysql+pymysql
+      user: oncall
+      password: 'REPLACE_ME'
+      database: oncall
+      charset: utf8mb4
+      echo: False
+      # Cloud Run's built-in Cloud SQL connection (--set-cloudsql-instances /
+      # --add-cloudsql-instances) exposes the instance as a unix socket here.
+      # The connection is encrypted by the Cloud SQL Auth Proxy, so use_ssl
+      # stays off.
+      unix_socket: /cloudsql/PROJECT_ID:REGION:INSTANCE_NAME
+    str: "%(scheme)s://%(user)s:%(password)s@/%(database)s?unix_socket=%(unix_socket)s&charset=%(charset)s"
+    use_ssl: False
+  kwargs:
+    pool_recycle: 1800
+    pool_pre_ping: True
+healthcheck_path: /tmp/status
+
+# Generate each with: python3 -c 'import secrets; print(secrets.token_urlsafe(48))'
+session:
+  encrypt_key: 'REPLACE_ME'
+  sign_key: 'REPLACE_ME'
+
+debug: False
+
+# The debug module accepts any username/password. Replace it with a real
+# module (e.g. LDAP, see configs/config.yaml) or put the service behind IAP
+# before exposing it to users.
+auth:
+  debug: False
+  module: 'oncall.auth.modules.debug'
+require_auth: True
+
+notifier:
+  skipsend: True
+
+notifications:
+  default_roles:
+    - "primary"
+    - "secondary"
+    - "shadow"
+    - "manager"
+  default_times:
+    - 86400
+    - 604800
+  default_modes:
+    - "email"
+
+reminder:
+  activated: True
+  polling_interval: 360
+  default_timezone: 'US/Pacific'
+
+user_validator:
+  activated: True
+  subject: 'Warning: Missing phone number in Oncall'
+  body: 'You are scheduled for an on-call shift in the future, but have no phone number recorded. Please update your information in Oncall.'
+
+messengers:
+  - type: dummy
+    application: oncall
+    iris_api_key: magic
+
+supported_timezones:
+  - 'US/Pacific'
+  - 'US/Eastern'
+  - 'US/Central'
+  - 'US/Mountain'
+  - 'US/Alaska'
+  - 'US/Hawaii'
+  - 'Asia/Kolkata'
+  - 'Asia/Shanghai'
+  - 'UTC'
+
+index_content_setting:
+  missing_number_note: 'No number'
+header_color: '#3a3a3a'
+
+public_calendar_base_url: 'https://REPLACE_ME.run.app/api/v0/ical'
+public_calendar_additional_message: 'Link to FAQ'
+team_managed_message: 'Managed team - this team is managed via API'
+slack_instance: foobar

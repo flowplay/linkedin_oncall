@@ -1,0 +1,107 @@
+# Running Oncall on Google Cloud
+
+Oncall runs on Cloud Run, with Cloud SQL for MySQL as its database. The same
+Docker image is deployed twice. The `ONCALL_ROLE` environment variable picks
+what each copy runs:
+
+| Resource | Kind | `ONCALL_ROLE` | Runs |
+|---|---|---|---|
+| `oncall` | Cloud Run service | `cloudrun` | Web UI and API (uWSGI on :8080), plus `oncall-scheduler` and `oncall-notifier` as uWSGI daemons |
+| `oncall-migrate` | Cloud Run job | `migrate` | Applies `db/schema.v0.sql`, then exits |
+
+The service is pinned to exactly one instance (`--min-instances 1
+--max-instances 1`). The scheduler and notifier must run as a single copy, or
+shifts would be scheduled twice and reminders sent twice. It also keeps its CPU
+between requests (`--no-cpu-throttling`), because the scheduler and notifier
+loop in the background. One instance is plenty for a few dozen users. If you
+ever need to scale out, move the scheduler and notifier into a separate
+single-instance resource, such as a Cloud Run worker pool, first.
+
+During a deploy, the old and new revisions overlap for a few seconds. A
+scheduler or notifier run can rarely land in that window. That's acceptable at
+this size.
+
+Every container connects to Cloud SQL through Cloud Run's built-in Cloud SQL
+connection, which is a unix socket at `/cloudsql/PROJECT:REGION:INSTANCE`.
+This needs no public IP allowlist, no VPC connector and no TLS setup. The
+config file comes from Secret Manager as the `ONCALL_CONFIG` environment
+variable. `ops/entrypoint.py` writes it to a file readable only by the oncall
+user, and removes it from the environment of the processes it starts.
+
+## Deploy
+
+Prerequisites: `gcloud` authenticated against the target project, and
+permission to create the resources listed at the top of `deploy.sh`.
+
+```bash
+export PROJECT_ID=my-project REGION=us-west1
+
+# 1. APIs, Artifact Registry, Cloud SQL (MySQL 9.7, db-g1-small), DB `oncall`, user `oncall`, service account.
+#    Prints the generated DB password on first run.
+ops/gcp/deploy.sh infra
+
+# 2. Fill in a copy of the config. Keep it out of git.
+cp configs/config.cloudrun.yaml ~/oncall-gcp-config.yaml
+#    set: db password, unix_socket (/cloudsql/$PROJECT_ID:$REGION:oncall-mysql),
+#         session keys, and oncall_host / public_calendar_base_url once you know the URL
+export CONFIG_FILE=~/oncall-gcp-config.yaml
+
+# 3. Build the image with Cloud Build, create the schema, deploy the service.
+ops/gcp/deploy.sh image
+ops/gcp/deploy.sh migrate      # set ONCALL_LOAD_DUMMY_DATA=1 on the job for demo data
+ops/gcp/deploy.sh app          # deploys the service, prints its URL
+```
+
+To change the config, run `ops/gcp/deploy.sh app` again. It uploads a new
+secret version and redeploys, so every container picks up the change. To ship
+new code, run `image` and then `app`. `IMAGE_TAG` defaults to the current git
+commit.
+
+The script's defaults can be overridden with environment variables:
+`SQL_INSTANCE`, `SQL_VERSION` (`MYSQL_9_7`), `SQL_TIER` (`db-g1-small`),
+`SQL_EDITION`, `AR_REPO`, `CONFIG_SECRET`, `SERVICE` (`oncall`), `SA_NAME`,
+`IMAGE_TAG` and `ALLOW_UNAUTHENTICATED`.
+
+`db-g1-small` is a shared-core tier. It is cheap and enough for this workload,
+but the Cloud SQL SLA doesn't cover it. If instance creation rejects the tier
+for MySQL 9.7, use `SQL_VERSION=MYSQL_8_4` or a dedicated-core tier such as
+`SQL_TIER=db-custom-1-3840`. The tier only applies when the instance is
+created. To change it later, run
+`gcloud sql instances patch oncall-mysql --tier ...`.
+
+## Before real users
+
+- **Authentication.** The template still uses `oncall.auth.modules.debug`,
+  which accepts any password. For that reason `deploy.sh` deploys the web
+  service with `--no-allow-unauthenticated`. Either configure a real auth
+  module (LDAP, or your own `Authenticator`) and redeploy with
+  `ALLOW_UNAUTHENTICATED=true`, or put the service behind Identity-Aware Proxy.
+- **Public iCal links.** Calendar subscriptions (`/api/v0/ical/...`) must be
+  reachable without Google sign-in. That only works once the service allows
+  unauthenticated access.
+- **Notifications.** `notifier.skipsend` is `True` and the messenger is
+  `dummy`. Configure a real messenger (Iris, Teams, Rocket.Chat) to send
+  reminders.
+- **Schema updates.** The `migrate` job applies only `schema.v0.sql`. That file
+  is idempotent and already contains the current schema. Apply future
+  `db/schema-update.*.sql` files deliberately, for example by running the
+  `mysql` client in a one-off job.
+- **DB password.** It is placed in a SQLAlchemy URL, so keep it URL-safe. The
+  script generates one with `secrets.token_urlsafe`.
+
+## Local test of the Cloud Run setup
+
+The setup can be exercised without GCP. Run MySQL with its socket at a
+`/cloudsql/...` path on a shared Docker volume, and pass the config through
+`ONCALL_CONFIG`:
+
+```bash
+docker volume create oncall-sock
+docker run -d --name sql -v oncall-sock:/cloudsql -e MYSQL_ROOT_PASSWORD=root \
+  -e MYSQL_USER=oncall -e MYSQL_PASSWORD=testpw -e MYSQL_DATABASE=oncall \
+  mysql:9.7 --socket=/cloudsql/proj:us-west1:oncall-mysql
+docker build -t oncall .
+docker run --rm -v oncall-sock:/cloudsql -e ONCALL_ROLE=migrate -e ONCALL_CONFIG="$(cat cfg.yaml)" oncall
+docker run -d -p 8080:8080 -v oncall-sock:/cloudsql -e ONCALL_ROLE=cloudrun -e ONCALL_CONFIG="$(cat cfg.yaml)" oncall
+curl localhost:8080/healthcheck   # GOOD
+```

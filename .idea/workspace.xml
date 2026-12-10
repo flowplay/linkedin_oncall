@@ -4,7 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="24c718ee-7dae-42d8-b15a-c1ca6889775a" name="Changes" comment="Fixes ingress endpoint to use new networking.k8s.io/v1 for k8s 1.19" />
+    <list default="true" id="24c718ee-7dae-42d8-b15a-c1ca6889775a" name="Changes" comment="Adds IntelliJ IDEA files">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/CHANGELOG.md" beforeDir="false" afterPath="$PROJECT_DIR$/CHANGELOG.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ops/entrypoint.py" beforeDir="false" afterPath="$PROJECT_DIR$/ops/entrypoint.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/oncall/healthcheck.py" beforeDir="false" afterPath="$PROJECT_DIR$/src/oncall/healthcheck.py" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -16,7 +22,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="fix/upgrade_mysql9" />
+        <entry key="$PROJECT_DIR$" value="main" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -65,6 +71,54 @@
     &quot;stardust.markdown.MarkdownSplitEditorSuppressor:keyList&quot;: []
   }
 }</component>
+  <component name="RunManager">
+    <configuration default="true" type="JetRunConfigurationType">
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration default="true" type="KotlinStandaloneScriptRunConfigurationType">
+      <option name="filePath" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="PythonConfigurationType" factoryName="Python">
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <module name="" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="Tox" factoryName="Tox">
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="DEBUG_JUST_MY_CODE" value="false" />
+      <option name="RUN_TOOL" value="" />
+      <method v="2" />
+    </configuration>
+  </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
       <changelist id="24c718ee-7dae-42d8-b15a-c1ca6889775a" name="Changes" comment="" />
@@ -75,6 +129,7 @@
       <workItem from="1796929602666" duration="49000" />
       <workItem from="1796929664123" duration="4885000" />
       <workItem from="1796937504891" duration="47000" />
+      <workItem from="1796937556386" duration="1309000" />
     </task>
     <task id="LOCAL-00001" summary="Upgrades MySQL to 9.7 LTS">
       <option name="closed" value="true" />
@@ -140,7 +195,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796937315258</updated>
     </task>
-    <option name="localTasksCounter" value="9" />
+    <task id="LOCAL-00009" summary="Adds IntelliJ IDEA files">
+      <option name="closed" value="true" />
+      <created>1796937717129</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1796937717129</updated>
+    </task>
+    <option name="localTasksCounter" value="10" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -178,6 +241,7 @@
     <MESSAGE value="Updates changelog" />
     <MESSAGE value="Removes the Bitnami dependency from the Helm chart" />
     <MESSAGE value="Fixes ingress endpoint to use new networking.k8s.io/v1 for k8s 1.19" />
-    <option name="LAST_COMMIT_MESSAGE" value="Fixes ingress endpoint to use new networking.k8s.io/v1 for k8s 1.19" />
+    <MESSAGE value="Adds IntelliJ IDEA files" />
+    <option name="LAST_COMMIT_MESSAGE" value="Adds IntelliJ IDEA files" />
   </component>
 </project>

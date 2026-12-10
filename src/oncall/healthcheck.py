@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 
 
 class HealthCheck(object):
+    allow_no_auth = True
 
     def __init__(self, config):
         if config.get('debug') or config.get('auth').get('debug'):

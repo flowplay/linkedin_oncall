@@ -1,0 +1,35 @@
+# uWSGI settings for the Cloud Run service (ONCALL_ROLE=cloudrun).
+# Differences from uwsgi-docker.yaml:
+#   - uWSGI serves HTTP on :8080 itself; Cloud Run's front end already handles
+#     TLS and buffering, so nginx is not started
+#   - everything logs to stdout/stderr so Cloud Logging picks it up
+#   - the config path comes from $ONCALL_CFG_PATH (set by entrypoint.py)
+#   - fewer workers, sized for a 1 vCPU instance (override with UWSGI_WORKERS)
+#
+# The scheduler and notifier run as daemons in the same container, so the
+# service must be limited to one instance (--max-instances 1) and keep its CPU
+# between requests (--no-cpu-throttling). A second instance would schedule
+# shifts and send reminders twice.
+cloudrun:
+    plugins: python3,http
+    chdir: /home/oncall/source
+    http-socket: 0.0.0.0:8080
+    master: True
+    workers: 4
+    pidfile: /home/oncall/var/run/uwsgi.pid
+    module: oncall.app:get_wsgi_app()
+    virtualenv: /home/oncall/env
+    pyargv: $(ONCALL_CFG_PATH)
+    buffer-size: 32768
+    die-on-term: True
+    need-app: True
+    harakiri: 600
+
+    logformat: '[%(status)] %(method) %(uri) %(addr) [%(uagent)] RT:%(msecs) REF:%(referer) SZ:%(size) %(proto)'
+    log-x-forwarded-for: true
+    log-slow: 1500
+
+    # uWSGI restarts these if they exit.
+    attach-daemon2:
+      - cmd=/home/oncall/env/bin/oncall-scheduler $(ONCALL_CFG_PATH)
+      - cmd=/home/oncall/env/bin/oncall-notifier $(ONCALL_CFG_PATH)
