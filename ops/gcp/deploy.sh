@@ -150,6 +150,12 @@ app() {
     --startup-probe httpGet.path=/healthcheck,httpGet.port=8080,initialDelaySeconds=5,periodSeconds=5,failureThreshold=12 \
     "${access_flags[@]}"
 
+  # Keep the schema job on the same image, so one-off executions of it run
+  # the same code as the service.
+  if exists gc run jobs describe oncall-migrate --region "$REGION"; then
+    gc run jobs update oncall-migrate --region "$REGION" --image "$IMAGE" >/dev/null
+  fi
+
   gc run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)'
 }
 
@@ -216,6 +222,18 @@ YAML
     gc compute forwarding-rules create "$name-http" --global \
       --load-balancing-scheme EXTERNAL_MANAGED --address "$name-ip" \
       --target-http-proxy "$name-http-proxy" --ports 80
+
+  # IAP calls Cloud Run as its service agent, which Google does not create
+  # until asked. Create it (REST call, so the gcloud beta component is not
+  # needed) and let it invoke the service.
+  curl -fsS -X POST -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+    -H "x-goog-user-project: $PROJECT_ID" -H "Content-Type: application/json" -d '{}' \
+    "https://serviceusage.googleapis.com/v1beta1/projects/$PROJECT_ID/services/iap.googleapis.com:generateServiceIdentity" >/dev/null
+  local project_number
+  project_number="$(gc projects describe "$PROJECT_ID" --format 'value(projectNumber)')"
+  gc run services add-iam-policy-binding "$SERVICE" --region "$REGION" \
+    --member "serviceAccount:service-${project_number}@gcp-sa-iap.iam.gserviceaccount.com" \
+    --role roles/run.invoker >/dev/null
 
   # IAP with the Google-managed OAuth client; only IAP_MEMBERS get in.
   gc iap web enable --resource-type backend-services --service "$name-backend"

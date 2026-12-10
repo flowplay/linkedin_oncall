@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
  - `ONCALL_ROLE` (`all`, `cloudrun`, `migrate`) and `ONCALL_CONFIG` environment variables for the Docker image
  - MySQL connections over a unix socket (`db.conn.kwargs.unix_socket`) in the Docker entrypoint
  - `oncall.auth.modules.iap`: log users in from Google Cloud IAP's signed JWT, creating them on first visit
+ - `sendgrid_messenger` (email via SendGrid) and `slack_messenger` (Slack DMs) for per-user notifications
 ### Changed
  - Docker Compose and CI now run MySQL 9.7 LTS
  - Default DB connection charset is now `utf8mb4`

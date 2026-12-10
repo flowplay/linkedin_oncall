@@ -49,7 +49,8 @@ setuptools.setup(
         'icalendar',
         'pymsteams',
         'idna==2.10',
-        'PyJWT[crypto]>=2.8'
+        'PyJWT[crypto]>=2.8',
+        'requests'
     ],
     extras_require={
         'ldap': ['python-ldap'],

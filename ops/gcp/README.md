@@ -103,10 +103,11 @@ gcloud --project $PROJECT_ID secrets versions access latest --secret oncall-conf
 
 To change the config, run `ops/gcp/deploy.sh app` again. It uploads a new
 secret version and redeploys, so every container picks up the change. To ship
-new code, run `image` and then `app` with the same `IMAGE_TAG`. It defaults to
-the current git commit, with a `-dirty-<timestamp>` suffix if there are
-uncommitted changes. That suffix differs between runs, so set `IMAGE_TAG`
-explicitly when building from uncommitted changes.
+new code, run `image` and then `app` with the same `IMAGE_TAG`. `IMAGE_TAG`
+defaults to the current git commit, with a `-dirty-<timestamp>` suffix if
+there are uncommitted changes. That suffix differs between runs, so set
+`IMAGE_TAG` explicitly when building from uncommitted changes. `app` also
+moves the `oncall-migrate` job to the new image.
 
 The script's defaults can be overridden with environment variables:
 `SQL_INSTANCE`, `SQL_VERSION` (`MYSQL_9_7`), `SQL_TIER` (`db-g1-small`),
@@ -120,6 +121,29 @@ for MySQL 9.7, use `SQL_VERSION=MYSQL_8_4` or a dedicated-core tier such as
 created. To change it later, run
 `gcloud sql instances patch oncall-mysql --tier ...`.
 
+## Notifications (reminders)
+
+The notifier sends reminders, and messages about swapped or edited shifts,
+through the messengers listed in `messengers:`. Two deliver to individual
+users:
+
+- **`sendgrid_messenger` (email):** needs a SendGrid API key with the "Mail
+  Send" permission, and an authenticated domain or verified single sender for
+  `from_email`. Set `sandbox_mode: True` to have SendGrid validate messages
+  without delivering them.
+- **`slack_messenger` (Slack DM):** needs a Slack app installed in the
+  workspace, with a bot token that has the scopes `chat:write`, `users:read`
+  and `users:read.email`. Users are matched by email address, or by a Slack
+  user ID in their `slack` contact.
+
+To turn sending on, add the messengers to the config and set
+`notifier.skipsend: False`. `notifications.default_modes` sets the channels
+for reminders of users who join a team after the change. Earlier users keep
+their own settings, which they can change on their settings page.
+
+`user_validator` is off. It would warn everyone with an upcoming shift and no
+phone number every day, and users created through IAP never have one.
+
 ## Before real users
 
 - **Authentication.** The template still uses `oncall.auth.modules.debug`,
@@ -130,9 +154,6 @@ created. To change it later, run
 - **Public iCal links.** Calendar subscriptions (`/api/v0/ical/...`) must be
   reachable without Google sign-in. That only works once the service allows
   unauthenticated access.
-- **Notifications.** `notifier.skipsend` is `True` and the messenger is
-  `dummy`. Configure a real messenger (Iris, Teams, Rocket.Chat) to send
-  reminders.
 - **Schema updates.** The `migrate` job applies only `schema.v0.sql`. That file
   is idempotent and already contains the current schema. Apply future
   `db/schema-update.*.sql` files deliberately, for example by running the

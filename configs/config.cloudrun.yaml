@@ -56,8 +56,9 @@ auth:
       - 'REPLACE_ME'   # e.g. alice@example.com
 require_auth: True
 
+# Set skipsend to True to log notifications instead of sending them.
 notifier:
-  skipsend: True
+  skipsend: False
 
 notifications:
   default_roles:
@@ -68,23 +69,35 @@ notifications:
   default_times:
     - 86400
     - 604800
+  # Channels for new users' reminders; each needs a messenger below.
+  # Users can change theirs in their notification settings.
   default_modes:
     - "email"
+    - "slack"
 
 reminder:
   activated: True
   polling_interval: 360
   default_timezone: 'US/Pacific'
 
+# Daily warning to people with upcoming shifts and no phone number. Users
+# created by oncall.auth.modules.iap have no phone number, so it is off.
 user_validator:
-  activated: True
+  activated: False
   subject: 'Warning: Missing phone number in Oncall'
   body: 'You are scheduled for an on-call shift in the future, but have no phone number recorded. Please update your information in Oncall.'
 
 messengers:
-  - type: dummy
-    application: oncall
-    iris_api_key: magic
+  # Email through SendGrid: an API key with the "Mail Send" permission, and an
+  # authenticated domain or verified single sender for from_email.
+  - type: sendgrid_messenger
+    api_key: 'REPLACE_ME'
+    from_email: 'REPLACE_ME'  # e.g. oncall@example.com
+    from_name: 'Oncall'
+  # Slack direct messages: a Slack app bot token with the scopes chat:write,
+  # users:read and users:read.email. Users are found by email address.
+  - type: slack_messenger
+    bot_token: 'REPLACE_ME'
 
 supported_timezones:
   - 'US/Pacific'
