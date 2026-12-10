@@ -52,15 +52,44 @@ ops/gcp/deploy.sh migrate      # set ONCALL_LOAD_DUMMY_DATA=1 on the job for dem
 ops/gcp/deploy.sh app          # deploys the service, prints its URL
 ```
 
+### Custom domain behind IAP
+
+Set `DOMAIN`, `DNS_ZONE` (a Cloud DNS zone in the same project) and
+`IAP_MEMBERS`, then run `ops/gcp/deploy.sh lb` after `app`. That stage creates:
+
+- a global external Application Load Balancer with a Google-managed
+  certificate, plus an HTTP-to-HTTPS redirect;
+- IAP on the backend, using the Google-managed OAuth client, with
+  `roles/iap.httpsResourceAccessor` granted to each member in `IAP_MEMBERS`;
+- an A record for the domain.
+
+With `DOMAIN` set, `app` deploys the service with
+`--ingress internal-and-cloud-load-balancing --no-invoker-iam-check`. The
+`run.app` URL then returns 404, and only the load balancer, behind IAP, can
+reach the app. The certificate becomes active 15–60 minutes after the DNS
+record resolves. Calendar apps can't sign in to IAP, so iCal subscription
+links don't work behind it.
+
+Current deployment:
+
+```bash
+export PROJECT_ID=flowplay-labs REGION=us-west1 \
+  DOMAIN=oncall.lab.flowplay.com DNS_ZONE=flowplay-lab-zone IAP_MEMBERS=domain:flowplay.com
+# fetch the live config to edit it:
+gcloud --project $PROJECT_ID secrets versions access latest --secret oncall-config > ~/oncall-gcp-config.yaml
+```
+
 To change the config, run `ops/gcp/deploy.sh app` again. It uploads a new
 secret version and redeploys, so every container picks up the change. To ship
-new code, run `image` and then `app`. `IMAGE_TAG` defaults to the current git
-commit.
+new code, run `image` and then `app` with the same `IMAGE_TAG`. It defaults to
+the current git commit, with a `-dirty-<timestamp>` suffix if there are
+uncommitted changes. That suffix differs between runs, so set `IMAGE_TAG`
+explicitly when building from uncommitted changes.
 
 The script's defaults can be overridden with environment variables:
 `SQL_INSTANCE`, `SQL_VERSION` (`MYSQL_9_7`), `SQL_TIER` (`db-g1-small`),
 `SQL_EDITION`, `AR_REPO`, `CONFIG_SECRET`, `SERVICE` (`oncall`), `SA_NAME`,
-`IMAGE_TAG` and `ALLOW_UNAUTHENTICATED`.
+`IMAGE_TAG`, `ALLOW_UNAUTHENTICATED`, `DOMAIN`, `DNS_ZONE` and `IAP_MEMBERS`.
 
 `db-g1-small` is a shared-core tier. It is cheap and enough for this workload,
 but the Cloud SQL SLA doesn't cover it. If instance creation rejects the tier
