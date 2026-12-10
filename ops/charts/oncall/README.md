@@ -44,13 +44,13 @@ The chart runs its own MySQL 9.7 LTS (the official `mysql` image) as a single-re
 
 ### Ingress parameters
 
-| Parameter             | Description                           | Default        |
-|-----------------------|---------------------------------------|----------------|
-| `ingress.enabled`     | Enable ingress controller resource    | `false`        |
-| `ingress.class`       | Class used in ingress controller      | `nginx`        |
-| `ingress.certManager` | Add annotations for cert-manager      | `true`         |
-| `ingress.hostname`    | Default host for the ingress resource | `oncall.local` |
-| `ingress.tls`         | TLS status in ingress controller      | `true`         |
+| Parameter             | Description                                                       | Default        |
+|-----------------------|-------------------------------------------------------------------|----------------|
+| `ingress.enabled`     | Create an Ingress (`networking.k8s.io/v1`, Kubernetes 1.19+)      | `false`        |
+| `ingress.class`       | IngressClass for `spec.ingressClassName` (empty: cluster default) | `nginx`        |
+| `ingress.certManager` | Add the `kubernetes.io/tls-acme` annotation for cert-manager      | `true`         |
+| `ingress.hostname`    | Host for the ingress rule (empty: all hosts)                      | `oncall.local` |
+| `ingress.tls`         | Serve TLS from secret `<hostname>-tls` (needs `ingress.hostname`) | `true`         |
 
 ### Database parameters
 
