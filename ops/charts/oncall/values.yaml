@@ -40,8 +40,15 @@ ingress:
   tls: true
 
 mysql:
+  image:
+    repository: mysql
+    tag: "9.7"
+    pullPolicy: IfNotPresent
   auth:
     rootPassword: "1234"
   primary:
     persistence:
       size: 1Gi
+      # Leave empty to use the cluster's default StorageClass.
+      storageClass: ""
+    resources: {}

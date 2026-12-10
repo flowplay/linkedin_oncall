@@ -42,9 +42,10 @@ spec:
             initialDelaySeconds: 60
             periodSeconds: 10
       initContainers:
-        - name: init-oncall
-          image: busybox:latest
-          command: ['sh', '-c', "until nslookup {{ include "mysql.fullname" . }}; do echo waiting for mysql; sleep 2; done; sleep 20"]
+        - name: wait-for-mysql
+          image: "{{ .Values.mysql.image.repository }}:{{ .Values.mysql.image.tag }}"
+          imagePullPolicy: {{ .Values.mysql.image.pullPolicy }}
+          command: ['sh', '-c', "until mysqladmin ping -h {{ include "mysql.fullname" . }} --connect-timeout=2 --silent; do echo waiting for mysql; sleep 2; done"]
       volumes:
         - name: oncall-volume
           configMap:

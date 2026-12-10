@@ -1,6 +1,6 @@
 apiVersion: v2
 name: oncall
-version: 0.0.2
+version: 0.1.0
 description: Calendar tool designed for scheduling and managing on-call shifts
 type: application
 keywords:
@@ -13,7 +13,3 @@ sources:
 engine: gotpl
 icon: https://raw.githubusercontent.com/linkedin/oncall/master/src/oncall/ui/static/images/favicon.png
 appVersion: 1.2.4
-dependencies:
-  - name: mysql
-    version: 8.0.0
-    repository: https://charts.bitnami.com/bitnami

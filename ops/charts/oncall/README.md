@@ -7,9 +7,10 @@ Oncall is a calendar tool designed for scheduling and managing on-call shifts. I
 To install the chart with the release name `oncall-release`:
 ```
 cd ops/charts/oncall
-helm3 dep update
 helm3 install oncall-release .
 ```
+
+The chart runs its own MySQL 9.7 LTS (the official `mysql` image) as a single-replica StatefulSet with a persistent volume.
 
 ## Parameters
 
@@ -53,8 +54,13 @@ helm3 install oncall-release .
 
 ### Database parameters
 
-| Parameter                        | Description                          | Default |
-|----------------------------------|--------------------------------------|---------|
-| `dbInitialized`                  | Is database initialized              | `false` |
-| `mysql.auth.rootPassword`        | Password for the root user           | `1234`  |
-| `mysql.primary.persistence.size` | MySQL primary persistent volume size | `1Gi`   |
+| Parameter                                | Description                                           | Default        |
+|------------------------------------------|-------------------------------------------------------|----------------|
+| `dbInitialized`                          | Is database initialized                               | `false`        |
+| `mysql.image.repository`                 | MySQL image repository                                | `mysql`        |
+| `mysql.image.tag`                        | MySQL image tag                                       | `9.7`          |
+| `mysql.image.pullPolicy`                 | MySQL image pull policy                               | `IfNotPresent` |
+| `mysql.auth.rootPassword`                | Password for the root user                            | `1234`         |
+| `mysql.primary.persistence.size`         | MySQL persistent volume size                          | `1Gi`          |
+| `mysql.primary.persistence.storageClass` | StorageClass for the MySQL volume (empty: default)    | `""`           |
+| `mysql.primary.resources`                | Resource requests and limits for the MySQL container  | `{}`           |
