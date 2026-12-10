@@ -15,7 +15,7 @@ db:
       host: {{ include "mysql.fullname" . }}
       port: 3306
       database: oncall
-      charset: utf8
+      charset: utf8mb4
       echo: True
     str: "%(scheme)s://%(user)s:%(password)s@%(host)s:%(port)s/%(database)s?charset=%(charset)s"
   kwargs:

@@ -1,6 +1,17 @@
 # Change Log
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+ - Docker Compose and CI now run MySQL 9.7 LTS
+ - Default DB connection charset is now `utf8mb4`
+ - Removed deprecated integer display widths
+ - Dropped duplicate index `team_subscription_team_id_fk_idx`
+### Fixed
+ - db/schema-update.v0-1602184489.sql used MariaDB-only `ADD COLUMN IF NOT EXISTS`; it now runs on MySQL
+ - Docker DB bootstrap and .ci/setup_mysql.sh work with MariaDB's `mysql` client against MySQL's self-signed certificate
+
 ## [2.1.7] - 2024-03-12
 
 ### Added

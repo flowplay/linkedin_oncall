@@ -5,7 +5,7 @@ USE `oncall`;
 -- Table `team`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `team` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
   `description` TEXT,
   `slack_channel` VARCHAR(255),
@@ -24,10 +24,10 @@ CREATE TABLE IF NOT EXISTS `team` (
 -- Table `deleted_team`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `deleted_team` (
-  `team_id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `team_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `new_name` VARCHAR(255) NOT NULL,
   `old_name` VARCHAR(255) NOT NULL,
-  `deletion_date` BIGINT(20) NOT NULL,
+  `deletion_date` BIGINT NOT NULL,
   PRIMARY KEY (`team_id`),
   CONSTRAINT `deleted_team_team_fk`
     FOREIGN KEY (`team_id`)
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS `deleted_team` (
 -- Table `user`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `user` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(45) NOT NULL,
   `active` BOOL DEFAULT 1 NOT NULL,
   `full_name` VARCHAR(255),
@@ -54,8 +54,8 @@ CREATE TABLE IF NOT EXISTS `user` (
 -- Table `pinned_team`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `pinned_team` (
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
+  `team_id` BIGINT UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
   INDEX `team_member_team_id_idx` (`team_id` ASC),
   INDEX `team_member_user_id_idx` (`user_id` ASC),
   PRIMARY KEY (`team_id`, `user_id`),
@@ -74,8 +74,8 @@ CREATE TABLE IF NOT EXISTS `pinned_team` (
 -- Table `team_user`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `team_user` (
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
+  `team_id` BIGINT UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
   INDEX `team_member_team_id_idx` (`team_id` ASC),
   INDEX `team_member_user_id_idx` (`user_id` ASC),
   PRIMARY KEY (`team_id`, `user_id`),
@@ -94,8 +94,8 @@ CREATE TABLE IF NOT EXISTS `team_user` (
 -- Table `team_admin`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `team_admin` (
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
+  `team_id` BIGINT UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
   INDEX `team_member_team_id_idx` (`team_id` ASC),
   INDEX `team_member_user_id_idx` (`user_id` ASC),
   PRIMARY KEY (`team_id`, `user_id`),
@@ -114,9 +114,9 @@ CREATE TABLE IF NOT EXISTS `team_admin` (
 -- Table `roster`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `roster` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
+  `team_id` BIGINT UNSIGNED NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `roster_team_id_fk_idx` (`team_id` ASC),
   UNIQUE INDEX `roster_team_id_name_unique` (`name` ASC, `team_id` ASC),
@@ -148,7 +148,7 @@ VALUES ('primary', 1),
 -- Table `scheduler``
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `scheduler` (
-  `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL UNIQUE,
   `description` TEXT NOT NULL,
   PRIMARY KEY (`id`)
@@ -158,18 +158,18 @@ CREATE TABLE IF NOT EXISTS `scheduler` (
 -- Table `schedule`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `schedule` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
-  `roster_id` BIGINT(20) UNSIGNED NOT NULL,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `team_id` BIGINT UNSIGNED NOT NULL,
+  `roster_id` BIGINT UNSIGNED NOT NULL,
   `role_id` INT UNSIGNED NOT NULL,
   -- unit in days
   `auto_populate_threshold` INT UNSIGNED NOT NULL DEFAULT 0,
   -- 0: display schedule in "simple mode" (handoff time, rotation period)
   -- 1: display schedule in "advanced mode" (individual events)
-  `advanced_mode` TINYINT(1) NOT NULL,
-  `last_epoch_scheduled` BIGINT(20) UNSIGNED,
-  `last_scheduled_user_id` BIGINT(20) UNSIGNED,
-  `scheduler_id` INT(11) UNSIGNED NOT NULL,
+  `advanced_mode` BOOLEAN NOT NULL,
+  `last_epoch_scheduled` BIGINT UNSIGNED,
+  `last_scheduled_user_id` BIGINT UNSIGNED,
+  `scheduler_id` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `schedule_roster_id_idx` (`roster_id` ASC),
   INDEX `schedule_role_id_idx` (`role_id` ASC),
@@ -205,12 +205,12 @@ CREATE TABLE IF NOT EXISTS `schedule` (
 -- Table `schedule_event`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `schedule_event` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `schedule_id` BIGINT(20) UNSIGNED NOT NULL,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `schedule_id` BIGINT UNSIGNED NOT NULL,
   -- seconds since Sunday 12 midnight ('schedule epoch')
-  `start` BIGINT(20) NOT NULL,
+  `start` BIGINT NOT NULL,
   -- units of seconds
-  `duration` BIGINT(20) NOT NULL,
+  `duration` BIGINT NOT NULL,
   PRIMARY KEY (`id`),
   INDEX `schedule_event_schedule_id_idx` (`schedule_id` ASC),
   CONSTRAINT `schedule_events_schedule_id_fk`
@@ -223,16 +223,16 @@ CREATE TABLE IF NOT EXISTS `schedule_event` (
 -- Table `event`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `event` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `team_id` BIGINT UNSIGNED NOT NULL,
   `role_id` INT UNSIGNED NOT NULL,
-  `schedule_id` BIGINT(20) UNSIGNED,
+  `schedule_id` BIGINT UNSIGNED,
   -- id for linked events
   `link_id` CHAR(32),
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
   -- seconds since epoch (unix timestamp)
-  `start` BIGINT(20) NOT NULL,
-  `end` BIGINT(20) NOT NULL,
+  `start` BIGINT NOT NULL,
+  `end` BIGINT NOT NULL,
   `note` TEXT,
   PRIMARY KEY (`id`),
   INDEX `event_role_id_fk_idx` (`role_id` ASC),
@@ -259,7 +259,7 @@ CREATE TABLE IF NOT EXISTS `event` (
 -- Table `service`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `service` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE INDEX `name_unique` (`name` ASC));
@@ -268,8 +268,8 @@ CREATE TABLE IF NOT EXISTS `service` (
 -- Table `team_service`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `team_service` (
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
-  `service_id` BIGINT(20) UNSIGNED NOT NULL,
+  `team_id` BIGINT UNSIGNED NOT NULL,
+  `service_id` BIGINT UNSIGNED NOT NULL,
   PRIMARY KEY (`team_id`, `service_id`),
   INDEX `team_service_service_id_fk_idx` (`service_id` ASC),
   CONSTRAINT `team_service_team_id_fk`
@@ -287,10 +287,10 @@ CREATE TABLE IF NOT EXISTS `team_service` (
 -- Table `roster_user`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `roster_user` (
-  `roster_id` BIGINT(20) UNSIGNED NOT NULL,
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
+  `roster_id` BIGINT UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
   `in_rotation` BOOLEAN NOT NULL DEFAULT 1,
-  `roster_priority` INT(11) UNSIGNED NOT NULL,
+  `roster_priority` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`roster_id`, `user_id`),
   INDEX `roster_user_user_id_fk_idx` (`user_id` ASC),
   CONSTRAINT `roster_user_user_id_fk`
@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS `roster_user` (
 -- Table `contact_mode`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `contact_mode` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
   PRIMARY KEY (`id`)
 );
@@ -321,8 +321,8 @@ VALUES ('email'), ('sms'), ('call'), ('slack'), ('teams_messenger');
 -- Table `user_contact`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `user_contact` (
-  `user_id` bigint(20) unsigned NOT NULL,
-  `mode_id` int(11) NOT NULL,
+  `user_id` bigint unsigned NOT NULL,
+  `mode_id` int NOT NULL,
   `destination` varchar(255) NOT NULL,
   PRIMARY KEY (`user_id`,`mode_id`),
   KEY `ix_user_contact_mode_id` (`mode_id`),
@@ -336,12 +336,12 @@ CREATE TABLE IF NOT EXISTS `user_contact` (
 -- Table `audit`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `audit` (
-  `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+  `id` BIGINT NOT NULL AUTO_INCREMENT,
   `owner_name` VARCHAR(255) NOT NULL,
   `team_name` VARCHAR(255) NOT NULL,
   `action_name` VARCHAR(255) NOT NULL,
   `context` TEXT NOT NULL,
-  `timestamp` BIGINT(20) NOT NULL,
+  `timestamp` BIGINT NOT NULL,
   PRIMARY KEY (`id`)
 );
 
@@ -359,7 +359,7 @@ CREATE TABLE IF NOT EXISTS `session` (
 -- Table `notification_type`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `notification_type` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
   `subject` TEXT NOT NULL,
   `body` TEXT NOT NULL,
@@ -372,12 +372,12 @@ CREATE TABLE IF NOT EXISTS `notification_type` (
 -- Table `notification_setting`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `notification_setting` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
-  `team_id` BIGINT(20) UNSIGNED NOT NULL,
-  `mode_id` INT(11) NOT NULL,
-  `type_id` BIGINT(20) UNSIGNED NOT NULL,
-  `time_before` INT(11),
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `team_id` BIGINT UNSIGNED NOT NULL,
+  `mode_id` INT NOT NULL,
+  `type_id` BIGINT UNSIGNED NOT NULL,
+  `time_before` INT,
   `only_if_involved` BOOLEAN,
   PRIMARY KEY (`id`),
   CONSTRAINT `notification_setting_user_id_fk` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)
@@ -392,7 +392,7 @@ CREATE TABLE IF NOT EXISTS `notification_setting` (
 -- Table `setting_role`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `setting_role` (
-  `setting_id` BIGINT(20) UNSIGNED NOT NULL,
+  `setting_id` BIGINT UNSIGNED NOT NULL,
   `role_id` INT UNSIGNED NOT NULL,
   PRIMARY KEY(`setting_id`, `role_id`),
   CONSTRAINT `setting_role_setting_id_fk` FOREIGN KEY (`setting_id`) REFERENCES `notification_setting` (`id`)
@@ -405,12 +405,12 @@ CREATE TABLE IF NOT EXISTS `setting_role` (
 -- Table `notification_queue`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `notification_queue` (
-  `id` BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
-  `send_time` BIGINT(20) UNSIGNED NOT NULL,
-  `mode_id` INT(11) NOT NULL,
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `send_time` BIGINT UNSIGNED NOT NULL,
+  `mode_id` INT NOT NULL,
   `context` TEXT NOT NULL,
-  `type_id` BIGINT(20) UNSIGNED NOT NULL,
+  `type_id` BIGINT UNSIGNED NOT NULL,
   `active` BOOL,
   `sent` BOOL,
   PRIMARY KEY (`id`),
@@ -423,7 +423,7 @@ CREATE TABLE IF NOT EXISTS `notification_queue` (
 -- Table `notifier_state`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `notifier_state` (
-  `last_window_end` BIGINT(20) UNSIGNED NOT NULL,
+  `last_window_end` BIGINT UNSIGNED NOT NULL,
   PRIMARY KEY (`last_window_end`)
 );
 
@@ -431,7 +431,7 @@ CREATE TABLE IF NOT EXISTS `notifier_state` (
 -- Table `application`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `application` (
-  `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` CHAR(255) NOT NULL,
   `key` varchar(64) NOT NULL,
   PRIMARY KEY (`id`)
@@ -445,28 +445,27 @@ CREATE TABLE IF NOT EXISTS `ical_key` (
   `requester` CHAR(255) NOT NULL,
   `name` CHAR(255) NOT NULL,
   `type` ENUM('team', 'user') NOT NULL,
-  `time_created` BIGINT(20) NOT NULL,
+  `time_created` BIGINT NOT NULL,
   PRIMARY KEY (`requester`, `name`, `type`),
   INDEX `key_idx` (`KEY`)
 );
 
 CREATE TABLE IF NOT EXISTS `team_subscription` (
-  `team_id`         BIGINT(20) UNSIGNED NOT NULL,
-  `subscription_id` BIGINT(20) UNSIGNED NOT NULL,
+  `team_id`         BIGINT UNSIGNED NOT NULL,
+  `subscription_id` BIGINT UNSIGNED NOT NULL,
   `role_id`         INT        UNSIGNED NOT NULL,
   PRIMARY KEY (`team_id`, `subscription_id`, `role_id`),
   INDEX `team_subscription_team_id_idx` (`team_id` ASC),
   CONSTRAINT `team_subscription_team_id_fk` FOREIGN KEY (`team_id`) REFERENCES `team` (`id`)
     ON DELETE CASCADE,
   CONSTRAINT `team_subscription_subscription_id_fk` FOREIGN KEY (`subscription_id`) REFERENCES `team` (`id`)
-    ON DELETE CASCADE,
-  INDEX `team_subscription_team_id_fk_idx` (`team_id` ASC)
+    ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS `schedule_order` (
-  `schedule_id` BIGINT(20) UNSIGNED NOT NULL,
-  `user_id` BIGINT(20) UNSIGNED NOT NULL,
-  `priority` INT(11) UNSIGNED NOT NULL,
+  `schedule_id` BIGINT UNSIGNED NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `priority` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`schedule_id`,`user_id`),
   CONSTRAINT `schedule_order_schedule_id_fk` FOREIGN KEY (`schedule_id`) REFERENCES `schedule` (`id`)
     ON DELETE CASCADE,

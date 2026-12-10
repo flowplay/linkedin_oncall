@@ -13,7 +13,7 @@ db:
       host: oncall-mysql
       port: 3306
       database: oncall
-      charset: utf8
+      charset: utf8mb4
       echo: True
     str: "%(scheme)s://%(user)s:%(password)s@%(host)s/%(database)s?charset=%(charset)s"
   kwargs:

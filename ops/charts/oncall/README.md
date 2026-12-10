@@ -7,9 +7,10 @@ Oncall is a calendar tool designed for scheduling and managing on-call shifts. I
 To install the chart with the release name `oncall-release`:
 ```
 cd ops/charts/oncall
-helm3 dep update
 helm3 install oncall-release .
 ```
+
+The chart runs its own MySQL 9.7 LTS (the official `mysql` image) as a single-replica StatefulSet with a persistent volume.
 
 ## Parameters
 
@@ -43,18 +44,23 @@ helm3 install oncall-release .
 
 ### Ingress parameters
 
-| Parameter             | Description                           | Default        |
-|-----------------------|---------------------------------------|----------------|
-| `ingress.enabled`     | Enable ingress controller resource    | `false`        |
-| `ingress.class`       | Class used in ingress controller      | `nginx`        |
-| `ingress.certManager` | Add annotations for cert-manager      | `true`         |
-| `ingress.hostname`    | Default host for the ingress resource | `oncall.local` |
-| `ingress.tls`         | TLS status in ingress controller      | `true`         |
+| Parameter             | Description                                                       | Default        |
+|-----------------------|-------------------------------------------------------------------|----------------|
+| `ingress.enabled`     | Create an Ingress (`networking.k8s.io/v1`, Kubernetes 1.19+)      | `false`        |
+| `ingress.class`       | IngressClass for `spec.ingressClassName` (empty: cluster default) | `nginx`        |
+| `ingress.certManager` | Add the `kubernetes.io/tls-acme` annotation for cert-manager      | `true`         |
+| `ingress.hostname`    | Host for the ingress rule (empty: all hosts)                      | `oncall.local` |
+| `ingress.tls`         | Serve TLS from secret `<hostname>-tls` (needs `ingress.hostname`) | `true`         |
 
 ### Database parameters
 
-| Parameter                        | Description                          | Default |
-|----------------------------------|--------------------------------------|---------|
-| `dbInitialized`                  | Is database initialized              | `false` |
-| `mysql.auth.rootPassword`        | Password for the root user           | `1234`  |
-| `mysql.primary.persistence.size` | MySQL primary persistent volume size | `1Gi`   |
+| Parameter                                | Description                                           | Default        |
+|------------------------------------------|-------------------------------------------------------|----------------|
+| `dbInitialized`                          | Is database initialized                               | `false`        |
+| `mysql.image.repository`                 | MySQL image repository                                | `mysql`        |
+| `mysql.image.tag`                        | MySQL image tag                                       | `9.7`          |
+| `mysql.image.pullPolicy`                 | MySQL image pull policy                               | `IfNotPresent` |
+| `mysql.auth.rootPassword`                | Password for the root user                            | `1234`         |
+| `mysql.primary.persistence.size`         | MySQL persistent volume size                          | `1Gi`          |
+| `mysql.primary.persistence.storageClass` | StorageClass for the MySQL volume (empty: default)    | `""`           |
+| `mysql.primary.resources`                | Resource requests and limits for the MySQL container  | `{}`           |
